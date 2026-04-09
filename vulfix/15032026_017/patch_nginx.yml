@@ -1,0 +1,73 @@
+---
+# CVE IDs: CVE-2024-49368 (CVSS 9.8), CVE-2024-49366 (CVSS 7.5)
+# Severity: HIGH
+# Scan ID: 035c62041ecf-20240612
+# Generated: 2024-06-12T14:30:00Z
+
+- name: Patch vulnerable nginx package (CVE-2024-49368, CVE-2024-49366)
+  hosts: all
+  become: true
+  vars:
+    package_name: nginx
+    vulnerable_version: "1.26.3-3+deb13u2"
+    expected_fixed_version: "latest"  # No confirmed patched version available
+
+  tasks:
+    - name: Gather package facts
+      ansible.builtin.package_facts:
+        manager: auto
+      tags: [security, patch, cve-2024-49368, cve-2024-49366]
+
+    - name: Debug current installed nginx version
+      ansible.builtin.debug:
+        msg: "Current nginx version: {{ ansible_facts.packages['nginx'][0].version }}"
+      tags: [security, patch, cve-2024-49368, cve-2024-49366]
+
+    - name: Update apt package cache
+      ansible.builtin.apt:
+        update_cache: true
+      tags: [security, patch, cve-2024-49368, cve-2024-49366]
+
+    - name: Ensure nginx is at latest patched version
+      ansible.builtin.apt:
+        name: "{{ package_name }}"
+        state: latest
+        update_cache: false
+      notify: Restart nginx
+      tags: [security, patch, cve-2024-49368, cve-2024-49366]
+
+    - name: Gather package facts after upgrade
+      ansible.builtin.package_facts:
+        manager: auto
+      tags: [security, patch, cve-2024-49368, cve-2024-49366]
+
+    - name: Assert nginx is no longer on vulnerable version
+      ansible.builtin.assert:
+        that: ansible_facts.packages['nginx'][0].version != vulnerable_version
+        fail_msg: |
+          "CRITICAL: nginx is still on vulnerable version {{ vulnerable_version }}.
+          Current version: {{ ansible_facts.packages['nginx'][0].version }}.
+          Patch failed or new version is also vulnerable."
+        success_msg: |
+          "SUCCESS: nginx patched from {{ vulnerable_version }} to {{ ansible_facts.packages['nginx'][0].version }}.
+          Verify service functionality and consider container rebuild."
+      tags: [security, patch, cve-2024-49368, cve-2024-49366]
+
+  handlers:
+    - name: Restart nginx
+      ansible.builtin.service:
+        name: nginx
+        state: restarted
+
+# =============================================================================
+# DOCKERFILE REMEDIATION (MUST BE ADDED TO IMAGE DEFINITION)
+# =============================================================================
+# This container's runtime patch is NOT persistent. Add this to your Dockerfile:
+#
+#     RUN apt-get update && \
+#         apt-get install -y --no-install-recommends \
+#             nginx={{ ansible_facts.packages['nginx'][0].version }} && \
+#         rm -rf /var/lib/apt/lists/*
+#
+# After testing, rebuild and redeploy the container with the updated image.
+# =============================================================================
