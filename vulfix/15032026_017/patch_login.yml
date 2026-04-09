@@ -1,0 +1,91 @@
+---
+# CVE IDs: CVE-2020-8903 (HIGH), CVE-2020-8907 (CRITICAL), CVE-2020-8933 (CRITICAL),
+#          CVE-2012-10001 (CRITICAL), CVE-2013-2198 (CRITICAL)
+# Severities: 3x CRITICAL, 1x HIGH, 1x UNKNOWN (from CVE-2013-2198 metadata)
+# Scan ID: 035c62041ecf-20240515-urgent
+# Generated: 2024-05-15T14:30:00Z
+
+- name: Patch vulnerable 'login' package on Debian container
+  hosts: all
+  become: true
+  gather_facts: true
+
+  vars:
+    package_name: login
+    vulnerable_version: "1:4.16.0-2+really2.41-5"
+    expected_fixed_version: "latest"  # No confirmed version - use latest
+
+  tasks:
+    - name: Gather package facts before patching
+      ansible.builtin.package_facts:
+        manager: auto
+      tags: [security, patch, cve-2020-8903, cve-2020-8907, cve-2020-8933, cve-2012-10001, cve-2013-2198]
+
+    - name: Debug current installed version of 'login'
+      ansible.builtin.debug:
+        msg: "Current version: {{ ansible_facts.packages['login'][0].version }}"
+      tags: [security, patch, cve-2020-8903, cve-2020-8907, cve-2020-8933, cve-2012-10001, cve-2013-2198]
+
+    - name: Update apt package cache
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+      tags: [security, patch, cve-2020-8903, cve-2020-8907, cve-2020-8933, cve-2012-10001, cve-2013-2198]
+
+    - name: Ensure 'login' package is patched to latest version
+      ansible.builtin.apt:
+        name: "{{ package_name }}"
+        state: latest
+        update_cache: false
+      notify: Check for dependent services
+      tags: [security, patch, cve-2020-8903, cve-2020-8907, cve-2020-8933, cve-2012-10001, cve-2013-2198]
+
+    - name: Gather package facts after patching
+      ansible.builtin.package_facts:
+        manager: auto
+      tags: [security, patch, cve-2020-8903, cve-2020-8907, cve-2020-8933, cve-2012-10001, cve-2013-2198]
+
+    - name: Assert 'login' package is no longer vulnerable
+      ansible.builtin.assert:
+        that: ansible_facts.packages['login'][0].version != vulnerable_version
+        fail_msg: |
+          Patching FAILED. 'login' is still on vulnerable version {{ ansible_facts.packages['login'][0].version }}.
+          Expected: any version != {{ vulnerable_version }}.
+        success_msg: |
+          Patching SUCCESSFUL. 'login' updated from {{ vulnerable_version }} to {{ ansible_facts.packages['login'][0].version }}.
+      tags: [security, patch, cve-2020-8903, cve-2020-8907, cve-2020-8933, cve-2012-10001, cve-2013-2198]
+
+  handlers:
+    # WARNING: Dependent services for 'login' are UNKNOWN.
+    # If services like getty, systemd-logind, or PAM modules are affected,
+    # uncomment and customize the handler below. Example:
+    #
+    # - name: Restart systemd-logind
+    #   ansible.builtin.service:
+    #     name: systemd-logind
+    #     state: restarted
+    #
+    # - name: Restart getty@tty1
+    #   ansible.builtin.service:
+    #     name: getty@tty1
+    #     state: restarted
+
+    - name: Check for dependent services
+      ansible.builtin.debug:
+        msg: |
+          WARNING: The 'login' package was updated. If this container uses services like
+          getty, systemd-logind, or PAM modules, they may require a restart.
+          Review the Dockerfile comment below for persistent fixes.
+
+# =============================================================================
+# DOCKERFILE PERSISTENCE REQUIRED
+# =============================================================================
+# Since this is a Docker container, runtime upgrades are NOT persistent.
+# Add this line to your Dockerfile to make the patch permanent:
+#
+#     RUN apt-get update && \
+#         apt-get install -y --only-upgrade login && \
+#         rm -rf /var/lib/apt/lists/*
+#
+# Place this AFTER your base image's package installation steps.
+# =============================================================================
