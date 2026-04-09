@@ -1,0 +1,10 @@
+---
+galaxy_info:
+  author: acme-infra-team
+  description: Common baseline for all ACME hosts
+  min_ansible_version: "2.14"
+  platforms:
+    - name: Debian
+      versions: ["12", "13"]
+    - name: Ubuntu
+      versions: ["22.04", "24.04"]

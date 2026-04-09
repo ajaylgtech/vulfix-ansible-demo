@@ -1,0 +1,11 @@
+---
+- name: Apply common baseline to all hosts
+  hosts: all
+  roles:
+    - common
+
+- name: Configure web servers
+  hosts: webservers
+  roles:
+    - common
+    - webserver

@@ -1,0 +1,4 @@
+---
+web_user: www-data
+nginx_port: 443
+ssl_cert_path: /etc/ssl/certs/acme.crt

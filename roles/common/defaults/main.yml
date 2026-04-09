@@ -1,0 +1,7 @@
+---
+common_packages:
+  - curl
+  - wget
+  - ca-certificates
+  - gnupg
+apt_upgrade_policy: safe

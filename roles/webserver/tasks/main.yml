@@ -1,0 +1,17 @@
+---
+- name: Ensure nginx is installed at latest patched version
+  ansible.builtin.apt:
+    name: nginx
+    state: latest
+    update_cache: true
+  become: true
+  notify: Restart nginx
+  tags: [webserver, nginx, security]
+
+- name: Ensure nginx service is enabled and running
+  ansible.builtin.service:
+    name: nginx
+    state: started
+    enabled: true
+  become: true
+  tags: [webserver, nginx]

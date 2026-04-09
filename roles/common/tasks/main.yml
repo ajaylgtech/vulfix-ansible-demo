@@ -1,0 +1,24 @@
+---
+- name: Update apt package cache
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: "{{ apt_cache_valid_time }}"
+  become: true
+  tags: [common, apt]
+
+- name: Ensure essential base packages are installed
+  ansible.builtin.apt:
+    name: "{{ common_packages }}"
+    state: present
+    update_cache: false
+  become: true
+  tags: [common, packages]
+
+- name: Ensure openssh-server is at latest patched version
+  ansible.builtin.apt:
+    name: openssh-server
+    state: latest
+    update_cache: false
+  become: true
+  notify: Restart sshd
+  tags: [common, security, patch]
